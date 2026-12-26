@@ -1,0 +1,25 @@
+services:
+  broker:
+    image: node:24-alpine
+    restart: unless-stopped
+    user: node
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    volumes:
+      - ./server.mjs:/app/server.mjs:ro
+      - ./index.html:/app/index.html:ro
+      - ./style.css:/app/style.css:ro
+      - ./app.js:/app/app.js:ro
+    environment:
+      READ_TOKEN: ${READ_TOKEN:?}
+      WRITE_TOKEN: ${WRITE_TOKEN:?}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      proxy:
+        aliases: [service-broker]
+networks:
+  proxy:
+    external: true
+    name: ${CADDY_NETWORK:-inventory-hub-net}

@@ -1,0 +1,7 @@
+  @service_broker path /broker /broker/*
+  handle @service_broker {
+    reverse_proxy service-broker:8080 {
+      header_up -Cookie
+      header_down -Set-Cookie
+    }
+  }

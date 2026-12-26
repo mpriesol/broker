@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service Broker</title><link rel="stylesheet" href="/broker/style.css">
+<main>
+<header><i>▥</i> Service Broker</header>
+<section id="login">
+<h1>Pripojiť mobil</h1>
+<p>Po pripojení nechaj stránku otvorenú a displej odomknutý.</p>
+<form><label for="key">Kľúč na čítanie</label><input id="key" type="password" placeholder="READ_TOKEN" required autocomplete="off">
+<button>Pripojiť a povoliť vibrácie</button></form></section>
+<div id="session" hidden>
+<div class="row"><strong id="state"></strong><button id="leave">Odpojiť</button></div>
+<section aria-live="polite">
+<small id="stamp">POSLEDNÝ VÝSLEDOK</small>
+<h1 id="answer">Čakám na otázku</h1>
+<div id="pattern"></div>
+<p id="detail"></p>
+<button id="repeat" disabled>Zopakovať vibrácie</button>
+</section>
+<p>A = 1 impulz, B = 2, C = 3 a tak ďalej až po H. Dlhšia pauza oddeľuje odpovede.</p>
+<label><input id="sound" type="checkbox" checked> Vibrovať v prehliadači</label><p>Pri zapnutom prijímači pre Android túto voľbu vypni.</p><button id="test">Testovať A + C</button>
+<p>Nechaj Chrome v popredí a mobil odomknutý. Výsledok AI môže byť nesprávny.</p>
+</div>
+<p role="alert" id="notice"></p>
+</main><script src="/broker/app.js"></script></html>
