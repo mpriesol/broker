@@ -1,0 +1,10 @@
+.env
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.p12
+bin/
+obj/
+out/
+node_modules/
