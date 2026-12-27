@@ -12,11 +12,8 @@ import org.json.*;
 public class Receiver extends Service {
     static volatile String state = "Príjem vypnutý", answer = "";
     static volatile long until;
-    private static final long LIMIT = 4 * 3600000L;
     private volatile Thread worker;
     private PowerManager.WakeLock wake;
-    private final Handler timer = new Handler(Looper.getMainLooper());
-    private final Runnable finish = () -> stopSelf();
 
     public IBinder onBind(Intent intent) { return null; }
 
@@ -53,9 +50,8 @@ public class Receiver extends Service {
         if (worker != null) worker.interrupt();
         if (wake != null && wake.isHeld()) wake.release();
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"broker:receive");
-        wake.acquire(LIMIT);
-        timer.removeCallbacks(finish);
-        timer.postDelayed(finish,LIMIT);
+        // Keep the receiver awake only while the user-started service is running.
+        wake.acquire();
         String token = intent.getStringExtra("key");
         answer = "";
         state = "Pripájam…";
@@ -123,14 +119,17 @@ public class Receiver extends Service {
         }
     }
 
-    public void onTimeout(int startId,int type) { stopSelf(); }
+    @Override public void onTimeout(int startId,int type) {
+        worker = null;
+        state = "Android ukončil príjem pre časový limit. Otvor aplikáciu a spusti príjem znova.";
+        stopSelf();
+    }
     public void onDestroy() {
         Thread old = worker;
         worker = null;
         if (old != null) old.interrupt();
-        timer.removeCallbacks(finish);
         if (wake != null && wake.isHeld()) wake.release();
-        if (!state.startsWith("Neplatný")) state = "Príjem vypnutý";
+        if (!state.startsWith("Neplatný") && !state.startsWith("Android ukončil")) state = "Príjem vypnutý";
         answer = "";
         getSystemService(Vibrator.class).cancel();
         super.onDestroy();

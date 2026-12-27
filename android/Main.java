@@ -46,7 +46,7 @@ public class Main extends Activity {
         text("Service Broker",28);
         status = text("",17);
         result = text("",20);
-        text("Zadaj READ_TOKEN. Po pripojení môžeš zamknúť displej. Príjem trvá najviac 4 hodiny.",16);
+        text("Zadaj READ_TOKEN. Po pripojení môžeš zamknúť displej. Príjem môžeš zastaviť v oznámení. Počas príjmu sa zvyšuje spotreba batérie.",16);
         EditText key = new EditText(this);
         key.setHint("Kód na čítanie");
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
