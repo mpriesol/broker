@@ -4,7 +4,9 @@ using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-record Config(string Hub,string Model,string Task);
+record Config(string Hub,string Model,string Task,
+    string TrayHotkey="Ctrl+Alt+B", string CaptureToggleHotkey="Ctrl+Alt+S",
+    bool HideTrayWhenPaused=false);
 record Result(string text,string[] answers);
 
 class Broker : ApplicationContext {
@@ -24,7 +26,8 @@ class Broker : ApplicationContext {
     readonly HotKey key=new();
     string api=Environment.GetEnvironmentVariable("OPENAI_API_KEY")??"";
     string token=Environment.GetEnvironmentVariable("BROKER_WRITE_TOKEN")??"";
-    bool active,busy;
+    bool active,busy,showPaused,dialogOpen;
+    readonly ToolStripMenuItem hide=new("Skryť ikonu pri pozastavení");
     public Broker(){
         if(!Uri.TryCreate(cfg.Hub,UriKind.Absolute,out var endpoint)||endpoint.Scheme!="https"||endpoint.AbsolutePath.TrimEnd('/')!="/broker")throw new Exception("Hub vyžaduje HTTPS a cestu /broker.");
         icon.ContextMenuStrip=new ContextMenuStrip();
@@ -34,12 +37,44 @@ class Broker : ApplicationContext {
         icon.ContextMenuStrip.Items.Add("Prístupové kľúče",null,(_,_)=>Credentials());
         icon.ContextMenuStrip.Items.Add("Ukončiť",null,(_,_)=>ExitThread());
         key.Pressed=ProcessScreen;
+        key.ToggleCapture=Switch;
+        key.ToggleTray=ToggleTray;
+        icon.ContextMenuStrip.Items.Insert(1,hide);
+        hide.Click+=(_,_)=>ToggleTray();
+        toggle.ShortcutKeyDisplayString=cfg.CaptureToggleHotkey;
+        hide.ShortcutKeyDisplayString=cfg.TrayHotkey;
+        showPaused=!cfg.HideTrayWhenPaused;
+        try {
+            var tray=Shortcut.Parse(cfg.TrayHotkey);
+            var capture=Shortcut.Parse(cfg.CaptureToggleHotkey);
+            if(tray==capture)throw new FormatException("Skratky musia byť odlišné.");
+            key.Bind(2,tray,cfg.TrayHotkey);
+            key.Bind(3,capture,cfg.CaptureToggleHotkey);
+        } catch(Exception error) {
+            showPaused=true;
+            hide.Enabled=false;
+            key.Unbind();
+            MessageBox.Show(error.Message+" Ovládanie cez ikonu zostáva dostupné. Uprav settings.json a reštartuj aplikáciu.","Service Broker");
+        }
         Refresh();
-        icon.Visible=true;
-        icon.ShowBalloonTip(4000,"Service Broker","Pozastavené. Pravým tlačidlom otvor menu ikony.",ToolTipIcon.Info);
+        if(icon.Visible)icon.ShowBalloonTip(4000,"Service Broker","Pozastavené. Pravým tlačidlom otvor menu ikony.",ToolTipIcon.Info);
+    }
+    void ToggleTray(){
+        if(dialogOpen || !hide.Enabled)return;
+        if(active || busy){
+            icon.ShowBalloonTip(3000,"Service Broker","Ikonu môžeš skryť po pozastavení a dokončení spracovania.",ToolTipIcon.Info);
+            return;
+        }
+        showPaused=!showPaused;
+        Refresh();
     }
     void Credentials(){
-        if(active)Switch();
+        if(dialogOpen || busy)return;
+        dialogOpen=true;
+        try { EditCredentials(); } finally {dialogOpen=false;}
+    }
+    void EditCredentials(){
+        if(active){key.Stop();active=false;Refresh();}
         using var form=new Form{Text="Service Broker • len na toto spustenie",ClientSize=new Size(400,200),
             StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};
         TextBox Field(string caption,string value,int y){
@@ -54,21 +89,29 @@ class Broker : ApplicationContext {
         if(form.ShowDialog()==DialogResult.OK){api=a.Text.Trim();token=b.Text.Trim();}
     }
     void Switch(){
+        if(dialogOpen)return;
         if(active){key.Stop();active=false;}
         else {
+            if(busy)return;
             if(api==""||token=="")Credentials();
             if(api==""||token=="")return;
+            dialogOpen=true;
+            try {
             if(MessageBox.Show("Každý samostatný medzerník odošle všetky monitory do OpenAI a výsledok na "+cfg.Hub+
                 ". Počas snímania nebude písať medzery. Zapnúť?","Service Broker",MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             if(!key.Start()){MessageBox.Show("Medzerník sa nepodarilo zaregistrovať.");return;}
             active=true;
+            } finally {dialogOpen=false;}
         }
         Refresh();
     }
     void Refresh(){
         toggle.Text=active?"Pozastaviť snímanie":"Zapnúť medzerník";
         icon.Icon=busy?SystemIcons.Information:active?SystemIcons.Warning:SystemIcons.Application;
+        icon.Visible=active||busy||showPaused;
+        hide.Enabled=key.Bound && !active && !busy;
+        toggle.Enabled=active||!busy;
         icon.Text="Service Broker • "+(busy?"Spracúvam":active?"Medzerník aktívny":"Pozastavené");
     }
     static string Capture(){
@@ -123,18 +166,31 @@ class Broker : ApplicationContext {
         finally{busy=false;Refresh();}
     }
     protected override void ExitThreadCore(){
-        key.Stop();key.DestroyHandle();icon.Visible=false;icon.Dispose();http.Dispose();base.ExitThreadCore();
+        key.Stop();key.Unbind();key.DestroyHandle();icon.Visible=false;icon.Dispose();http.Dispose();base.ExitThreadCore();
     }
 }
 class HotKey:NativeWindow {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint vk);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h,int id);
-    public Action? Pressed;
+    public Action? Pressed,ToggleTray,ToggleCapture;
+    public bool Bound {get;private set;}
+    public void Bind(int id,Shortcut shortcut,string name){
+        if(!RegisterHotKey(Handle,id,shortcut.Modifiers|0x4000,shortcut.Key))
+            throw new InvalidOperationException("Skratku "+name+" sa nepodarilo zaregistrovať.");
+        Bound=true;
+    }
+    public void Unbind(){
+        UnregisterHotKey(Handle,2);
+        UnregisterHotKey(Handle,3);
+        Bound=false;
+    }
     public HotKey(){CreateHandle(new CreateParams());}
     public bool Start()=>RegisterHotKey(Handle,1,0x4000,0x20);
     public void Stop()=>UnregisterHotKey(Handle,1);
     protected override void WndProc(ref Message m){
         if(m.Msg==0x312 && m.WParam==1)Pressed?.Invoke();
+        else if(m.Msg==0x312 && Bound && m.WParam==2)ToggleTray?.Invoke();
+        else if(m.Msg==0x312 && Bound && m.WParam==3)ToggleCapture?.Invoke();
         else base.WndProc(ref m);
     }
 }
