@@ -37,7 +37,7 @@ class Broker : ApplicationContext {
         icon.ContextMenuStrip.Items.Add("Prístupové kľúče",null,(_,_)=>Credentials());
         icon.ContextMenuStrip.Items.Add("Ukončiť",null,(_,_)=>ExitThread());
         key.Pressed=ProcessScreen;
-        key.ToggleCapture=Switch;
+        key.ToggleCapture=()=>Switch(fromShortcut:true);
         key.ToggleTray=ToggleTray;
         icon.ContextMenuStrip.Items.Insert(1,hide);
         hide.Click+=(_,_)=>ToggleTray();
@@ -88,7 +88,7 @@ class Broker : ApplicationContext {
         form.Controls.Add(save);form.AcceptButton=save;
         if(form.ShowDialog()==DialogResult.OK){api=a.Text.Trim();token=b.Text.Trim();}
     }
-    void Switch(){
+    void Switch(bool fromShortcut=false){
         if(dialogOpen)return;
         if(active){key.Stop();active=false;}
         else {
@@ -97,7 +97,7 @@ class Broker : ApplicationContext {
             if(api==""||token=="")return;
             dialogOpen=true;
             try {
-            if(MessageBox.Show("Každý samostatný medzerník odošle všetky monitory do OpenAI a výsledok na "+cfg.Hub+
+            if(!fromShortcut && MessageBox.Show("Každý samostatný medzerník odošle všetky monitory do OpenAI a výsledok na "+cfg.Hub+
                 ". Počas snímania nebude písať medzery. Zapnúť?","Service Broker",MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             if(!key.Start()){MessageBox.Show("Medzerník sa nepodarilo zaregistrovať.");return;}

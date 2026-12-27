@@ -1,9 +1,9 @@
-# Service Broker 1.1 pre Windows x64
+# Service Broker 1.2 pre Windows x64
 
 Ukonči starý Service Broker cez menu pri hodinách. Rozbaľ ZIP do samostatného priečinka a spusti Windows/Service Broker.exe. Súbor settings.json nechaj vedľa EXE. Windows si môže ikonu zaradiť do ponuky pod šípkou pri hodinách.
 
 - Ctrl+Alt+B zobrazí alebo skryje ikonu pri pozastavení. Prvé spustenie je pozastavené a v priloženej konfigurácii je ikona skrytá.
-- Ctrl+Alt+S vyžiada zapnutie medzerníka. Potvrď dialóg. Opakovaným stlačením snímanie pozastavíš. Ikona zostane dostupná počas aktívneho snímania aj spracovania.
+- Ctrl+Alt+S zapne medzerník bez potvrdzovania. Ak chýbajú kľúče, najprv ich zadaj. Opakovaným stlačením snímanie pozastavíš. Ikona zostane dostupná počas aktívneho snímania aj spracovania.
 - Medzerník pri aktívnom snímaní odošle snímku všetkých monitorov do plateného API OpenAI. Počas spracovania sa ďalšie stlačenia ignorujú. Pozastavenie nezruší rozbehnuté odoslanie. Pred písaním pozastav snímanie.
 - V settings.json zmeň hodnoty TrayHotkey a CaptureToggleHotkey. Použi Ctrl, Alt alebo Shift v kombinácii s jedným písmenom A až Z alebo číslicou 0 až 9. Vyber dve rôzne skratky. HideTrayWhenPaused určuje počiatočné skrytie ikony. Zmeny sa načítajú po ukončení a opätovnom spustení.
 
