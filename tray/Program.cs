@@ -21,7 +21,7 @@ class Broker : ApplicationContext {
     readonly Config cfg=JsonSerializer.Deserialize<Config>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"settings.json")))!
         ?? throw new Exception("Chýba konfigurácia.");
     readonly HttpClient http=new(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(75)};
-    readonly NotifyIcon icon=new();
+    readonly NotifyIcon icon=new(){Icon=SystemIcons.Application};
     readonly ToolStripMenuItem toggle=new("Zapnúť medzerník");
     readonly HotKey key=new();
     string api=Environment.GetEnvironmentVariable("OPENAI_API_KEY")??"";
@@ -57,7 +57,6 @@ class Broker : ApplicationContext {
             MessageBox.Show(error.Message+" Ovládanie cez ikonu zostáva dostupné. Uprav settings.json a reštartuj aplikáciu.","Service Broker");
         }
         Refresh();
-        if(icon.Visible)icon.ShowBalloonTip(4000,"Service Broker","Pozastavené. Pravým tlačidlom otvor menu ikony.",ToolTipIcon.Info);
     }
     void ToggleTray(){
         if(dialogOpen || !hide.Enabled)return;
@@ -75,7 +74,7 @@ class Broker : ApplicationContext {
     }
     void EditCredentials(){
         if(active){key.Stop();active=false;Refresh();}
-        using var form=new Form{Text="Service Broker • len na toto spustenie",ClientSize=new Size(400,200),
+        using var form=new Form{Text="Service Broker – len na toto spustenie",ClientSize=new Size(400,200),
             StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};
         TextBox Field(string caption,string value,int y){
             form.Controls.Add(new Label{Text=caption,Left=15,Top=y,Width=370});
@@ -108,11 +107,10 @@ class Broker : ApplicationContext {
     }
     void Refresh(){
         toggle.Text=active?"Pozastaviť snímanie":"Zapnúť medzerník";
-        icon.Icon=busy?SystemIcons.Information:active?SystemIcons.Warning:SystemIcons.Application;
         icon.Visible=active||busy||showPaused;
         hide.Enabled=key.Bound && !active && !busy;
         toggle.Enabled=active||!busy;
-        icon.Text="Service Broker • "+(busy?"Spracúvam":active?"Medzerník aktívny":"Pozastavené");
+        icon.Text="Service Broker – "+(busy?"Spracúvam":active?"Aktívne":"Pozastavené");
     }
     static string Capture(){
         var r=SystemInformation.VirtualScreen;
